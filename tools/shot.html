@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<canvas id="c" style="width:480px;height:480px"></canvas>
+<script type="module">
+import { Stage, partIcon } from '../stage.js'; import { MODELS } from '../models.js';
+const c = document.getElementById('c'), st = new Stage(c, { interactive: false, preserve: true });
+// 成品图放到最大，但边上一个像素都不切（影子也算）
+const k2 = document.createElement('canvas'), g2 = k2.getContext('2d', { willReadFrequently: true });
+const cut = () => { const w = k2.width = 120, h = k2.height = Math.round(120 * c.height / c.width); g2.drawImage(c, 0, 0, w, h); const d = g2.getImageData(0, 0, w, h).data; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x < 2 || y < 2 || x > w - 3 || y > h - 3) && d[(y * w + x) * 4 + 3] > 10) return true; return false; };
+window.shot = (id, w, h, step, type = 'image/webp') => { c.style.width = w + 'px'; c.style.height = h + 'px'; const m = MODELS.find((x) => x.id === id); if (st.model !== m) st.load(m); st.size(); st.step = 999; const full = step === undefined; st.setView(...st.home()); st.zoom = full ? .84 : 1; st.show(full ? m.steps.length - 1 : step, { anim: false, outline: !full }); st.draw(); if (full) while (st.zoom < 1.5 && cut()) { st.zoom += .04; st.setView(...st.home()); st.show(m.steps.length - 1, { anim: false, outline: false }); st.draw(); } return c.toDataURL(type, .86); };
+// 主屏幕图标：天蓝底，一只小鸭子
+window.appIcon = async (S) => { const im = new Image(); im.src = shot('duck', 512, 512, undefined, 'image/png'); await im.decode(); const k = document.createElement('canvas'); k.width = k.height = S; const g = k.getContext('2d'); g.fillStyle = '#3db4c8'; g.fillRect(0, 0, S, S); g.drawImage(im, S * .09, S * .09, S * .82, S * .82); return k.toDataURL('image/png'); }; window.ids = MODELS.map((m) => [m.id, m.steps.length, m.level]); window.ready = true;
+</script>
