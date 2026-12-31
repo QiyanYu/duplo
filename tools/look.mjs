@@ -7,7 +7,7 @@ await Promise.all(SIZES.map(async ([n, w, h]) => {
   try {
     await c.size(w, h, n.startsWith('pad') ? 1 : 2);
     await c.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.said=[];addEventListener('DOMContentLoaded',()=>{speechSynthesis.speak=(u)=>{said.push(u.lang+'|'+u.text)}})" });
-    await c.open(s.url); await c.until("document.querySelectorAll('.card img').length===32"); await c.sleep(500); await shot('1首页');
+    await c.open(s.url); await c.until("document.querySelectorAll('.card img').length===40"); await c.sleep(500); await shot('1首页');
     await c.js("document.querySelector('.scene').scrollIntoView()"); await c.sleep(600); await shot('1首页大场景');
     ok(await c.js('document.documentElement.scrollWidth<=innerWidth'), n + ' 首页能左右滑');
     await c.js("[...document.querySelectorAll('.card')].find(b=>b.textContent.includes('包子铺')).click()"); await c.until("document.querySelector('.prep')"); await c.sleep(300); await tap('.take'); await shot('2备料');
@@ -22,6 +22,10 @@ await Promise.all(SIZES.map(async ([n, w, h]) => {
     if (n === 'phone') console.log((await c.js('said')).join('\n'));
     await tap('.next'); await c.until("document.querySelector('.home')"); ok(await c.js("document.querySelector('.card.no b')?.textContent==='包子铺' && document.querySelector('.scene .grid').lastElementChild.textContent.includes('包子铺')"), n + ' 缺零件没排到后面');
     await c.js("document.querySelector('.tag').scrollIntoView()"); await c.sleep(200); await shot('7首页底'); await tap('.tag'); ok(await c.js("!document.querySelector('.card.no')"), n + ' 放不回来');
+    await c.js("document.querySelector('.big').scrollIntoView()"); await c.sleep(600); await shot('8首页大工程');
+    await c.js("location.hash='#/m/bigcastle'"); await c.until("document.querySelector('.prep')"); await c.sleep(300); await shot('9大工程备料');
+    await tap('.go'); await c.until("document.querySelector('.build')"); for (let i = 0; i < 2; i++) { await tap('.next'); await c.sleep(120); } await c.sleep(1500); await shot('A大工程第三步');
+    for (let i = 0; i < 17; i++) { await tap('.next'); await c.sleep(60); } await c.sleep(1800); await shot('B大工程第二十步'); ok(await c.js("document.querySelector('.num').textContent==='20 / 22'"), n + ' 大工程步数不对');
     ok(!c.logs.length, n + ' 报错：' + [...new Set(c.logs)].join('\n'));
   } catch (e) { bad++; console.log('✗ ' + n + ' ' + e.message); } finally { await c.close(); }
 }));

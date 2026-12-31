@@ -4,7 +4,7 @@ import { MODELS } from './models.js';
 
 export function check(model) {
   const errs = [], placed = layout(model);
-  const occ = new Map(), studs = new Map(), use = {}, isScene = model.level === 'scene';
+  const occ = new Map(), studs = new Map(), use = {}, isScene = model.level === 'scene', isBig = model.level === 'big';
   const who = (q) => `第 ${q.step + 1} 步 ${q.color} ${q.p.zh}`;
   const parent = placed.map((_, i) => i);
   const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -55,9 +55,10 @@ export function check(model) {
   });
   // 不是场景的，除了站在旁边的小动物、小人，应该连成一个
   const loose = new Set(placed.map((q, i) => (q.p.toy || q.p.pic ? null : find(i))).filter((x) => x !== null));
-  if (!isScene && !model.id.includes('train') && loose.size > 1) errs.push(`散成 ${loose.size} 堆，没连在一起`);
-  if (model.steps.some((s) => s.parts.length > 2)) errs.push('有一步超过两块');
-  const n = placed.length, [a, b] = { tiny: [2, 4], easy: [5, 10], mid: [9, 18], scene: [18, 40] }[model.level];
+  // 大工程：写了 one 的，整个只能有这么多堆
+  if ((isBig ? model.one && loose.size > model.one : !isScene && !model.id.includes('train') && loose.size > 1)) errs.push(`散成 ${loose.size} 堆，没连在一起`);
+  if (model.steps.some((s) => s.parts.length > (isBig ? 4 : 2) || new Set(s.parts.map((q) => q[0] + q[1])).size > 2)) errs.push('有一步拿得太多');
+  const n = placed.length, [a, b] = { tiny: [2, 4], easy: [5, 10], mid: [9, 18], scene: [18, 40], big: [28, 60] }[model.level];
   if (n < a || n > b) errs.push(`${n} 块，不在 ${a}～${b} 块里`);
   return { errs, n };
 }

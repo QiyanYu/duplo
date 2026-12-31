@@ -6,7 +6,7 @@ try {
   await c.size(800, 800, 1); await c.open(s.url + 'tools/shot.html'); await c.until('window.ready');
   for (const [id, n, lv] of await c.js('ids')) {
     if (a.length && !a.includes(id)) continue;
-    save(path.join(ROOT, 'img', id + '.webp'), await c.js(`shot('${id}',${lv === 'scene' ? 600 : 480},480)`));
+    save(path.join(ROOT, 'img', id + '.webp'), await c.js(`shot('${id}',${['scene', 'big'].includes(lv) ? 600 : 480},480)`));
     if (dir) { fs.mkdirSync(dir, { recursive: true }); for (let i = 0; i < n; i++) save(path.join(dir, `${id}-${String(i + 1).padStart(2, '0')}.png`), await c.js(`shot('${id}',420,420,${i},'image/png')`)); }
   }
   if (!a.length) for (const S of [180, 192, 512]) save(path.join(ROOT, 'img', `icon-${S}.png`), await c.js(`appIcon(${S})`));
