@@ -134,7 +134,7 @@ export function layout(model) {
 export function colorName(id, color, en) {
   const p = P[id];
   if (!en && p.zhBy) return '';
-  if (typeof p.have === 'number') return '';
+  if (typeof p.have === 'number' && !p.tile) return '';
   if (id === 'loco' || id === 'loader' || id === 'digger') return '';
   return COLORS[color] ? COLORS[color][en ? 2 : 1] : '';
 }

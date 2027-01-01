@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
 const R = path.resolve(import.meta.dirname, '..'), run = (...a) => execFileSync('node', a, { cwd: R, stdio: 'inherit' });
 run('check.mjs'); if (!process.argv.includes('--不出图')) run('tools/shot.mjs');
-const files = ['index.html', 'style.css', 'app.js', 'stage.js', 'parts.js', 'catalog.js', 'models.js', 'words.js', 'manifest.webmanifest', ...fs.readdirSync(path.join(R, 'vendor')).filter((f) => f.endsWith('.js')).map((f) => 'vendor/' + f), ...fs.readdirSync(path.join(R, 'img')).filter((f) => /\.(webp|png)$/.test(f)).map((f) => 'img/' + f)];
+const files = ['index.html', 'style.css', 'app.js', 'stage.js', 'parts.js', 'catalog.js', 'models.js', 'words.js', 'tiles.js', 'tileparts.js', 'tilemodels.js', 'manifest.webmanifest', ...fs.readdirSync(path.join(R, 'vendor')).filter((f) => f.endsWith('.js')).map((f) => 'vendor/' + f), ...fs.readdirSync(path.join(R, 'img')).filter((f) => /\.(webp|png)$/.test(f)).map((f) => 'img/' + f)];
 const H = crypto.createHash('sha256'); for (const f of files) H.update(f).update(fs.readFileSync(path.join(R, f)));
 fs.writeFileSync(path.join(R, 'sw.js'), `// tools/build.mjs 生成的，不要手改。第一次打开时把整个 app 存在手机里，以后没网也能开。
 const V = 'duplo-${H.digest('hex').slice(0, 10)}';

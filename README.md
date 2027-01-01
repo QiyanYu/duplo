@@ -1,9 +1,10 @@
-# Duplo 拼什么
+# 拼什么：Duplo 和磁力片
 
-给小朋友用的 Duplo 拼装说明：40 个模型，每步一张能转的立体图，自动朗读中文。纯网页，不用登录，加到主屏幕后没网也能开。
+给小朋友用的拼装说明：60 个 Duplo、17 个磁力片，每步一张能转的立体图，自动朗读中文，可以按主题挑。纯网页，不用登录，加到主屏幕后没网也能开。
 
 - 加模型：在 `models.js` 里写零件、颜色、位置；新零件加在 `catalog.js`，画法在 `parts.js`。
-- 改完跑 `node tools/build.mjs`：查有没有悬空、重叠、没扣住、零件超数，再出缩略图、更新 `sw.js`。
+- 加磁力片：在 `tilemodels.js` 里写「哪种片、贴在前面哪片的哪条边、折多少度」，位置由 `tiles.js` 算；画法在 `tileparts.js`。零件有几片是估的，在 `tiles.js` 里改。
+- 改完跑 `node tools/build.mjs`：查有没有悬空、重叠、没扣住、零件超数，磁力片有没有贴上、靠住、互相穿过（查不了磁铁吸不吸得住），再出缩略图、更新 `sw.js`。
 - `node tools/look.mjs <文件夹>` 走一遍流程并截图；`node tools/offline.mjs` 查断网能不能开。
 
-3D 用 [three.js](https://threejs.org)（MIT，许可在 `vendor/LICENSE`）。DUPLO 是 LEGO Group 的商标，本项目和 LEGO Group 没有关系。
+3D 用 [three.js](https://threejs.org)（MIT，许可在 `vendor/LICENSE`）。DUPLO 是 LEGO Group 的商标，本项目和 LEGO Group、磁力片厂家都没有关系。

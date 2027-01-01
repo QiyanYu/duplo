@@ -1,6 +1,8 @@
 // 检查每个模型的每一步：node check.mjs   （要「错 0」）
 import { PARTS, CAP, COLORS, layout } from './catalog.js';
-import { MODELS } from './models.js';
+import { MODELS, THEMES } from './models.js';
+import { TILE_MODELS } from './tilemodels.js';
+import { checkTiles, TILE_TESTS } from './tilecheck.mjs';
 
 export function check(model) {
   const errs = [], placed = layout(model);
@@ -65,11 +67,12 @@ export function check(model) {
 
 let bad = 0;
 const ids = new Set();
-for (const m of MODELS) {
-  const { errs, n } = check(m);
+for (const m of [...MODELS, ...TILE_MODELS]) {
+  const { errs, n } = m.tiles ? checkTiles(m) : check(m);
+  if (!m.theme || !m.theme.split(' ').every((x) => THEMES.some((t) => t[0] === x && x !== 'all'))) errs.push('没有写主题');
   if (ids.has(m.id)) errs.push('id 重复'); ids.add(m.id);
   bad += errs.length;
-  console.log(`${errs.length ? '✗' : '✓'} ${m.zh}（${m.level}，${n} 块，${m.steps.length} 步）${errs.map((e) => '\n    ' + e).join('')}`);
+  console.log(`${errs.length ? '✗' : '✓'} ${m.zh}（${m.level}，${n} ${m.tiles ? '片' : '块'}，${m.steps.length} 步）${errs.map((e) => '\n    ' + e).join('')}`);
 }
 // 故意做错的，要查得出来
 const T = (steps) => check({ id: 't', level: 'tiny', steps: steps.map((parts) => ({ parts })) }).errs.join('；');
@@ -80,6 +83,6 @@ const tests = [
   ['太多', T([[['a24', 'sky', 0, 0]], [['a24', 'sky', 0, 0]]]), '手上算'],
   ['会倒', T([[['b22', 'red', 0, 0]], [['b24', 'red', 0, 0]], [['b24', 'red', 2, 0]]]), '倒'],
 ];
-for (const [name, out, want] of tests) if (!out.includes(want)) { bad++; console.log(`✗ 自测「${name}」没查出来：${out}`); }
-console.log(`\n${MODELS.length} 个模型，错 ${bad}`);
+for (const [name, out, want] of [...tests, ...TILE_TESTS]) if (!out.includes(want)) { bad++; console.log(`✗ 自测「${name}」没查出来：${out}`); }
+console.log(`\n${MODELS.length} 个 Duplo，${TILE_MODELS.length} 个磁力片，错 ${bad}`);
 process.exit(bad ? 1 : 0);

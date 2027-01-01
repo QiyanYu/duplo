@@ -1,8 +1,10 @@
 // 立体画面：摆零件、一步步放、转镜头。
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { layout, dims, PARTS } from './catalog.js';
+import { layout, PARTS } from './catalog.js';
 import { buildPart, addOutline, PH } from './parts.js';
+import { layoutTiles, hits, V } from './tiles.js';
+import { buildTile, tileOutline, poseTile, tileBox } from './tileparts.js';
 
 const RAD = Math.PI / 180, YAW = 35, PITCH = 27, FOV = 26;
 const ease = (t) => 1 - Math.pow(1 - t, 3);
@@ -61,11 +63,11 @@ export class Stage {
   }
   load(model) {
     this.root.clear(); this.model = model; this.step = -1; this.zoom = 1; this.held = false; this.spin = false; this.tw = null;
-    this.items = layout(model).map((q) => {
-      const o = buildPart(q.id, q.color, q.r); o.position.set(q.x, q.y * PH, q.z); o.visible = false; this.root.add(o); return { q, o, box: boxOf(q) };
+    this.items = model.tiles ? layoutTiles(model).map((q) => { const o = buildTile(q.id, q.color); poseTile(o, q); o.visible = false; this.root.add(o); return { q, o, y: o.position.y, box: tileBox(q) }; }) : layout(model).map((q) => {
+      const o = buildPart(q.id, q.color, q.r); o.position.set(q.x, q.y * PH, q.z); o.visible = false; this.root.add(o); return { q, o, y: q.y * PH, box: boxOf(q) };
     });
     this.full = this.items.reduce((b, i) => b.union(i.box), new THREE.Box3()); aimLights(this.scene, this.full);
-    this.solid = new Map(); for (const { q } of this.items) for (const c of q.cells) this.solid.set(c.join(), q);
+    this.solid = new Map(); if (!model.tiles) for (const { q } of this.items) for (const c of q.cells) this.solid.set(c.join(), q);
     const [yaw, pitch] = this.home(); this.pref = { yaw, pitch }; this.setView(yaw, pitch);
   }
   home() { return [(this.model.yaw ?? YAW) * RAD, (this.model.pitch ?? PITCH) * RAD]; }
@@ -89,7 +91,8 @@ export class Stage {
   }
   // 新放的几块从这个方向看得见多少（0～1）：从每个外露的面往镜头走，看有没有东西挡着
   seen(step, yaw, pitch) {
-    const d = dirOf(yaw, pitch), hits = [];
+    if (this.model.tiles) return this.seenTiles(step, yaw, pitch);
+    const d = dirOf(yaw, pitch), vis = [];
     for (const { q } of this.items.filter((i) => i.q.step === step)) {
       const own = new Set(q.cells.map((c) => c.join())); let ok = 0, n = 0;
       for (const [cx, cy, cz] of q.cells) for (const [ax, ay, az] of [[0, 1, 0], [Math.sign(d.x), 0, 0], [0, 0, Math.sign(d.z)]]) {
@@ -102,9 +105,17 @@ export class Stage {
         }
         if (clear) ok += wt;
       }
-      hits.push(n ? ok / n : 1);
+      vis.push(n ? ok / n : 1);
     }
-    return Math.min(...hits);
+    return Math.min(...vis);
+  }
+  // 磁力片是透明的，隔着别的片也看得见一点；正好侧着对镜头的只剩一条线，要转一转
+  seenTiles(step, yaw, pitch) {
+    const d = dirOf(yaw, pitch).toArray(), on = this.items.filter((i) => i.q.step <= step).map((i) => i.q);
+    return Math.min(...on.filter((q) => q.step === step).map((q) => {
+      const at = q.verts.map((v) => V.add(V.mul(v, .5), q.mid, .5)), clear = at.filter((x) => !on.some((r) => r !== q && hits(r, x, d))).length / at.length;
+      return Math.min(1, Math.abs(V.dot(q.n, d)) * 2.5) * (.4 + .6 * clear);
+    }));
   }
   bestView(step) {
     const v = this.pref, cur = this.seen(step, v.yaw, v.pitch); if (cur >= .3) return v;
@@ -118,9 +129,9 @@ export class Stage {
   show(step, { anim = true, outline = true } = {}) {
     const fwd = step > this.step; this.step = step; this.spin = false;
     for (const i of this.items) {
-      i.o.visible = i.q.step <= step; i.o.position.y = i.q.y * PH; i.drop = null;
+      i.o.visible = i.q.step <= step; i.o.position.y = i.y; i.drop = null;
       const fresh = i.q.step === step;
-      if (fresh && outline && !i.line) i.line = addOutline(i.o);
+      if (fresh && outline && !i.line) i.line = i.q.p.tile ? tileOutline(i.o) : addOutline(i.o);
       if (i.line) i.line.visible = fresh && outline;
       if (fresh && anim && fwd) { i.drop = performance.now() + 350; i.o.position.y += 5; }
     }
@@ -137,7 +148,7 @@ export class Stage {
       this.place(from.t.clone().lerp(to.t, e), L(from.yaw, to.yaw), L(from.pitch, to.pitch), L(from.dist, to.dist)); if (k === 1) this.tw = null; busy = true;
     } else if (this.spin && now > this.spinAt) { const v = this.view(); this.place(this.target().clone(), v.yaw + .006, v.pitch, v.dist); busy = true; } else if (this.spin) busy = true;
     for (const i of this.items) if (i.drop) {
-      const k = Math.max(0, Math.min(1, (now - i.drop) / 520)); i.o.position.y = i.q.y * PH + 5 * (1 - k * k); if (k === 1) i.drop = null; busy = true;
+      const k = Math.max(0, Math.min(1, (now - i.drop) / 520)); i.o.position.y = i.y + 5 * (1 - k * k); if (k === 1) i.drop = null; busy = true;
     }
     if (this.ctl && !this.tw && !this.spin && this.ctl.update()) busy = true;
     this.draw(); if (busy) this.wake();
@@ -150,7 +161,8 @@ let icon; const icons = new Map();
 export function partIcon(id, color, S = 200) {
   const key = id + '/' + color; if (icons.has(key)) return icons.get(key);
   if (!icon) { const c = document.createElement('canvas'); icon = { c, r: makeRenderer(c, { preserveDrawingBuffer: true }), s: makeScene(), g: new THREE.Group(), cam: new THREE.PerspectiveCamera(FOV, 1, .5, 200) }; icon.s.add(icon.g); icon.r.setSize(S, S, false); }
-  const p = PARTS[id], [w, d] = dims(p), { r, s, g, cam, c } = icon; g.clear(); g.add(buildPart(id, color));
+  const p = PARTS[id], { r, s, g, cam, c } = icon; g.clear(); g.add(p.tile ? buildTile(id, color) : buildPart(id, color));
+  if (id === 'cart') { g.children[0].rotation.x = -Math.PI / 2; g.children[0].position.y = 2; }
   const b = new THREE.Box3().setFromObject(g); aimLights(s, b);
   const yaw = 28 * RAD, pitch = 28 * RAD, t = b.getCenter(new THREE.Vector3());
   // 小件不放大到和大件一样大，看得出大小

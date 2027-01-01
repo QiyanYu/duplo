@@ -1,7 +1,8 @@
 <!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
 <canvas id="c" style="width:480px;height:480px"></canvas>
 <script type="module">
-import { Stage, partIcon } from '../stage.js'; import { MODELS } from '../models.js';
+import { Stage, partIcon } from '../stage.js'; import { MODELS as DUPLO } from '../models.js'; import { TILE_MODELS } from '../tilemodels.js';
+const MODELS = [...DUPLO, ...TILE_MODELS];
 const c = document.getElementById('c'), st = new Stage(c, { interactive: false, preserve: true });
 // 成品图放到最大，但边上一个像素都不切（影子也算）
 const k2 = document.createElement('canvas'), g2 = k2.getContext('2d', { willReadFrequently: true });

@@ -7,7 +7,7 @@ await Promise.all(SIZES.map(async ([n, w, h]) => {
   try {
     await c.size(w, h, n.startsWith('pad') ? 1 : 2);
     await c.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.said=[];addEventListener('DOMContentLoaded',()=>{speechSynthesis.speak=(u)=>{said.push(u.lang+'|'+u.text)}})" });
-    await c.open(s.url); await c.until("document.querySelectorAll('.card img').length===40"); await c.sleep(500); await shot('1首页');
+    await c.open(s.url); await c.until("document.querySelectorAll('.card img').length===60"); await c.sleep(500); await shot('1首页');
     await c.js("document.querySelector('.scene').scrollIntoView()"); await c.sleep(600); await shot('1首页大场景');
     ok(await c.js('document.documentElement.scrollWidth<=innerWidth'), n + ' 首页能左右滑');
     await c.js("[...document.querySelectorAll('.card')].find(b=>b.textContent.includes('包子铺')).click()"); await c.until("document.querySelector('.prep')"); await c.sleep(300); await tap('.take'); await shot('2备料');
@@ -26,7 +26,20 @@ await Promise.all(SIZES.map(async ([n, w, h]) => {
     await c.js("location.hash='#/m/bigcastle'"); await c.until("document.querySelector('.prep')"); await c.sleep(300); await shot('9大工程备料');
     await tap('.go'); await c.until("document.querySelector('.build')"); for (let i = 0; i < 2; i++) { await tap('.next'); await c.sleep(120); } await c.sleep(1500); await shot('A大工程第三步');
     for (let i = 0; i < 17; i++) { await tap('.next'); await c.sleep(60); } await c.sleep(1800); await shot('B大工程第二十步'); ok(await c.js("document.querySelector('.num').textContent==='20 / 22'"), n + ' 大工程步数不对');
+    // 主题和磁力片
+    await c.js("location.hash='#/'"); await c.until("document.querySelector('.home')"); await c.js('scrollTo(0,0)');
+    await tap('.theme[data-t=food]'); await c.sleep(400); await shot('C好吃的'); const food = await c.js("[...document.querySelectorAll('.card b')].map(b=>b.textContent).join()");
+    ok(food.includes('胡萝卜') && !food.includes('城堡') && await c.js("document.querySelector('.theme[data-t=food]').getAttribute('aria-pressed')==='true'"), n + ' 主题没筛对：' + food);
+    await tap('.kind.tiles'); await c.until("document.querySelectorAll('.card img').length===17"); await c.sleep(500); await shot('D磁力片首页'); ok(await c.js('document.documentElement.scrollWidth<=innerWidth'), n + ' 磁力片首页能左右滑');
+    for (const t of ['animal', 'car', 'food', 'house', 'other']) { await tap(`.theme[data-t=${t}]`); ok(await c.js("document.querySelectorAll('.card').length>0"), n + ' 磁力片这个主题是空的：' + t); }
+    await c.send('Page.reload'); await c.until("document.querySelectorAll('.card img').length===17"); ok(await c.js("document.querySelector('.kind.tiles').getAttribute('aria-pressed')==='true'"), n + ' 没记住上次选磁力片');
+    await c.js("document.querySelector('.bigt').scrollIntoView()"); await c.sleep(600); await shot('E磁力片大一点');
+    await c.js("[...document.querySelectorAll('.card')].find(b=>b.textContent.includes('小房子')).click()"); await c.until("document.querySelector('.prep')"); await c.sleep(500); await shot('F磁力片备料'); await tap('.none'); await c.sleep(300); await shot('G没有这片'); await tap('.ok');
+    await c.js('said.length=0'); await tap('.go'); await c.until("document.querySelector('.build')"); const N = +(await c.js("document.querySelector('.num').textContent")).split('/')[1];
+    for (let i = 1; i < N; i++) { await tap('.next'); await c.sleep(120); if (i === 1) { await c.sleep(1500); await shot('H磁力片第二步'); } } await c.sleep(1500); await shot('I磁力片最后一步'); await tap('.next'); await c.sleep(1500); await shot('J磁力片拼完'); ok(await c.js("document.querySelector('.done')"), n + ' 磁力片没到拼完');
+    if (n === 'phone') console.log('\n' + (await c.js('said')).join('\n'));
+    await c.js("location.hash='#/m/m-castle/9'"); await c.until("document.querySelector('.num')?.textContent.startsWith('9 /')"); await c.sleep(1800); await shot('K城堡第九步');
     ok(!c.logs.length, n + ' 报错：' + [...new Set(c.logs)].join('\n'));
   } catch (e) { bad++; console.log('✗ ' + n + ' ' + e.message); } finally { await c.close(); }
 }));
-s.close(); console.log(bad ? `错 ${bad}` : '流程走通，错 0');
+s.close(); console.log(bad ? `错 ${bad}` : '流程走通，错 0'); process.exit(bad ? 1 : 0);

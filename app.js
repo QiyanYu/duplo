@@ -1,5 +1,6 @@
 import { PARTS, partName } from './catalog.js';
-import { MODELS, LEVELS } from './models.js';
+import { MODELS, LEVELS, THEMES } from './models.js';
+import { TILE_MODELS, TILE_LEVELS } from './tilemodels.js';
 import { Stage, partIcon } from './stage.js';
 import { sentences, groups, allParts, count } from './words.js';
 
@@ -8,7 +9,7 @@ const h = (s) => { const t = document.createElement('template'); t.innerHTML = s
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('duplo.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('duplo.' + k, JSON.stringify(v)); } catch { } } };
 let missing = new Set(store.get('missing', [])), mute = store.get('mute', false);
 const lacks = (m) => allParts(m).filter((x) => missing.has(x.id));
-const byId = Object.fromEntries(MODELS.map((m) => [m.id, m]));
+const byId = Object.fromEntries([...MODELS, ...TILE_MODELS].map((m) => [m.id, m]));
 const img = (x) => partIcon(x.id, x.color);
 
 /* ---- 朗读。iPhone 要求在点按里直接开口，所以都在点按的处理函数里同步调用 ---- */
@@ -44,15 +45,21 @@ function page(el) { clean(); clean = () => { }; closeSheet(); app.replaceChildre
 
 /* ---- 首页 ---- */
 let homeY = 0;
+const KINDS = { duplo: ['Duplo', 'duck', MODELS, LEVELS, '块'], tiles: ['磁力片', 'm-house', TILE_MODELS, TILE_LEVELS, '片'] };
+let kind = KINDS[store.get('kind')] ? store.get('kind') : 'duplo', theme = 'all';
+const inTheme = (m) => theme === 'all' || m.theme.split(' ').includes(theme);
 function viewHome() {
-  const el = h(`<main class="home"><header><h1><span>Duplo</span> 拼什么？</h1><button class="brick yellow pick">随便挑一个</button></header></main>`);
-  $('.pick', el).onclick = () => { const ok = MODELS.filter((m) => !lacks(m).length), m = ok[Math.floor(Math.random() * ok.length)] || MODELS[0]; say(`拼${m.zh}吧！`); go('#/m/' + m.id); };
-  for (const [id, zh, sub] of LEVELS) {
-    const sec = h(`<section class="lv ${id}"><h2>${zh}<small>${sub}</small></h2><div class="grid"></div></section>`), ms = MODELS.filter((m) => m.level === id);
+  const [, , ALL, LV, unit] = KINDS[kind], list = ALL.filter(inTheme);
+  const el = h(`<main class="home"><header><h1>今天<span>拼什么？</span></h1><button class="brick yellow pick">随便挑一个</button></header><div class="kinds"></div><div class="themes"></div></main>`);
+  for (const [k, [zh, pic]] of Object.entries(KINDS)) { const b = h(`<button class="kind ${k}" aria-pressed="${k === kind}"><img src="img/${pic}.webp" alt=""><b>${zh}</b></button>`); b.onclick = () => { kind = k; theme = 'all'; store.set('kind', k); homeY = 0; say(zh); viewHome(); }; $('.kinds', el).append(b); }
+  for (const [id, zh, a, b2] of THEMES) { const b = h(`<button class="theme" data-t="${id}" aria-pressed="${id === theme}"><img src="img/${kind === 'tiles' ? b2 : a}.webp" alt=""><b>${zh}</b></button>`); b.onclick = () => { theme = id; homeY = scrollY; say(zh); viewHome(); }; $('.themes', el).append(b); }
+  $('.pick', el).onclick = () => { const ok = list.filter((m) => !lacks(m).length), m = ok[Math.floor(Math.random() * ok.length)] || list[0]; say(`拼${m.zh}吧！`); go('#/m/' + m.id); };
+  for (const [id, zh, sub] of LV) {
+    const sec = h(`<section class="lv ${id}"><h2>${zh}<small>${sub}</small></h2><div class="grid"></div></section>`), ms = list.filter((m) => m.level === id); if (!ms.length) continue;
     ms.sort((a, b) => !!lacks(a).length - !!lacks(b).length);
     for (const m of ms) {
       const n = m.steps.reduce((s, x) => s + x.parts.length, 0), no = lacks(m).length;
-      const b = h(`<button class="card${no ? ' no' : ''}"><img src="img/${m.id}.webp" alt="" loading="lazy"><b>${m.zh}</b><i>${no ? '缺零件' : n + ' 块'}</i></button>`);
+      const b = h(`<button class="card${no ? ' no' : ''}"><img src="img/${m.id}.webp" alt="" loading="lazy"><b>${m.zh}</b><i>${no ? '缺零件' : `${n} ${unit}`}</i></button>`);
       b.onclick = () => { homeY = scrollY; say(m.zh); go('#/m/' + m.id); }; $('.grid', sec).append(b);
     }
     el.append(sec);
@@ -77,7 +84,7 @@ function viewPrep(m) {
   $('nav', el).append(muteBtn()); $('nav .round', el).onclick = home; $('.en', el).onclick = () => say(m.en, { lang: 'en-US', force: true });
   for (const x of ps) {
     const k = x.id + '/' + x.color, no = missing.has(x.id);
-    const c = h(`<div class="part${got.has(k) ? ' got' : ''}"><button class="take"><img src="${img(x)}" alt=""><em>${x.n}</em><span class="tick">${ICON.ok}</span><b>${partName(x.id, x.color)}</b></button><button class="none">${no ? '记成没有了' : '没有这块？'}</button></div>`);
+    const c = h(`<div class="part${got.has(k) ? ' got' : ''}"><button class="take"><img src="${img(x)}" alt=""><em>${x.n}</em><span class="tick">${ICON.ok}</span><b>${partName(x.id, x.color)}</b></button><button class="none">${no ? '记成没有了' : m.tiles ? '没有这片？' : '没有这块？'}</button></div>`);
     $('.take', c).onclick = () => { const on = !got.has(k); on ? got.add(k) : got.delete(k); c.classList.toggle('got', on); if (on) say(got.size === ps.length ? '都找齐了，开始拼吧！' : count(x.id, x.n) + partName(x.id, x.color)); };
     $('.none', c).onclick = () => sheet(x, () => viewPrep(m)); $('.parts', el).append(c);
   }
@@ -106,7 +113,7 @@ function viewBuild(m, start) {
   const ro = new ResizeObserver(() => stage.size()); ro.observe($('.view', el)); clean = () => { ro.disconnect(); stage.stop?.(); };
   function draw(anim) {
     el.classList.remove('done'); done = false; $('.confetti', el)?.remove(); $('.bar i', el).style.width = (i + 1) / N * 100 + '%'; $('.num', el).textContent = `${i + 1} / ${N}`;
-    const t = $('.takes', el); t.replaceChildren(h('<b>拿这块</b>')); const g = groups(m.steps[i].parts); if (g.length > 1 || g[0].n > 1) t.firstChild.textContent = '拿这些';
+    const t = $('.takes', el); t.replaceChildren(h(`<b>${m.tiles ? '拿这片' : '拿这块'}</b>`)); const g = groups(m.steps[i].parts); if (g.length > 1 || g[0].n > 1) t.firstChild.textContent = '拿这些';
     for (const x of g) { const b = h(`<button aria-label="${partName(x.id, x.color)}"><img src="${img(x)}" alt="">${x.n > 1 ? `<em>${x.n}</em>` : ''}</button>`); b.onclick = () => sheet(x); t.append(b); }
     $('.say', el).textContent = S[i]; $('.prev', el).disabled = false; $('.prev', el).textContent = '上一步'; $('.prev', el).style.visibility = i ? '' : 'hidden'; $('.next', el).textContent = i === N - 1 ? '拼好了！' : '下一步';
     stage.show(i, { anim }); history.replaceState(null, '', `#/m/${m.id}/${i + 1}`);
