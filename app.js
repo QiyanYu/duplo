@@ -2,6 +2,7 @@ import { PARTS, partName } from './catalog.js';
 import { MODELS, LEVELS, THEMES } from './models.js';
 import { TILE_MODELS, TILE_LEVELS } from './tilemodels.js';
 import { Stage, partIcon } from './stage.js';
+import { ASKS } from './asks.js';
 import { sentences, groups, allParts, count } from './words.js';
 
 const $ = (s, r = document) => r.querySelector(s), app = $('#app');
@@ -79,9 +80,10 @@ function viewPrep(m) {
   const ps = allParts(m), got = picked[m.id] ||= new Set();
   const el = h(`<main class="prep lv ${m.level}"><nav><button class="round" aria-label="回首页">${ICON.back}</button><span></span></nav>
     <div class="top"><img src="img/${m.id}.webp" alt=""><div><h1>${m.zh}</h1><button class="en">${m.en}</button></div></div>
+    <div class="asks"><button class="ask">${ICON.on}<span><small>先问问孩子</small>${ASKS[m.id]}</span></button></div>
     <div class="need"><h2>先找出这些<small>找到一样点一下，颜色随便换</small></h2><div class="parts"></div></div>
     <div class="dock"><button class="brick red go">开始拼</button></div></main>`);
-  $('nav', el).append(muteBtn()); $('nav .round', el).onclick = home; $('.en', el).onclick = () => say(m.en, { lang: 'en-US', force: true });
+  $('nav', el).append(muteBtn()); $('nav .round', el).onclick = home; $('.en', el).onclick = () => say(m.en, { lang: 'en-US', force: true }); $('.ask', el).onclick = () => say(ASKS[m.id], { force: true });
   for (const x of ps) {
     const k = x.id + '/' + x.color, no = missing.has(x.id);
     const c = h(`<div class="part${got.has(k) ? ' got' : ''}"><button class="take"><img src="${img(x)}" alt=""><em>${x.n}</em><span class="tick">${ICON.ok}</span><b>${partName(x.id, x.color)}</b></button><button class="none">${no ? '记成没有了' : m.tiles ? '没有这片？' : '没有这块？'}</button></div>`);

@@ -7,10 +7,10 @@ await Promise.all(SIZES.map(async ([n, w, h]) => {
   try {
     await c.size(w, h, n.startsWith('pad') ? 1 : 2);
     await c.send('Page.addScriptToEvaluateOnNewDocument', { source: "window.said=[];addEventListener('DOMContentLoaded',()=>{speechSynthesis.speak=(u)=>{said.push(u.lang+'|'+u.text)}})" });
-    await c.open(s.url); await c.until("document.querySelectorAll('.card img').length===60"); await c.sleep(500); await shot('1首页');
+    await c.open(s.url); await c.until("document.querySelectorAll('.card img').length===75"); await c.sleep(500); await shot('1首页');
     await c.js("document.querySelector('.scene').scrollIntoView()"); await c.sleep(600); await shot('1首页大场景');
     ok(await c.js('document.documentElement.scrollWidth<=innerWidth'), n + ' 首页能左右滑');
-    await c.js("[...document.querySelectorAll('.card')].find(b=>b.textContent.includes('包子铺')).click()"); await c.until("document.querySelector('.prep')"); await c.sleep(300); await tap('.take'); await shot('2备料');
+    await c.js("[...document.querySelectorAll('.card')].find(b=>b.textContent.includes('包子铺')).click()"); await c.until("document.querySelector('.prep')"); await c.sleep(300); ok(await c.js("document.querySelector('.ask').textContent.includes('你去买过包子吗')"), n + ' 没有开头的问题'); await tap('.ask'); await c.sleep(150); ok(await c.js("said.some(x=>x.includes('你去买过包子吗'))"), n + ' 开头的问题点了不读'); ok(await c.js('document.documentElement.scrollWidth<=innerWidth'), n + ' 备料页能左右滑'); await tap('.take'); await shot('2备料');
     ok(await c.js("document.querySelectorAll('.part.got').length===1"), n + ' 点掉没反应');
     await c.js("[...document.querySelectorAll('.part')].find(b=>b.textContent.includes('算盘')).querySelector('.none').click()"); await c.sleep(300); await shot('3没有这块'); await tap('.plain'); await c.sleep(200);
     ok(await c.js("localStorage['duplo.missing']==='[\"abacus\"]'"), n + ' 没记下来');

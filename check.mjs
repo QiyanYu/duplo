@@ -2,6 +2,7 @@
 import { PARTS, CAP, COLORS, layout } from './catalog.js';
 import { MODELS, THEMES } from './models.js';
 import { TILE_MODELS } from './tilemodels.js';
+import { ASKS } from './asks.js';
 import { checkTiles, TILE_TESTS } from './tilecheck.mjs';
 
 export function check(model) {
@@ -57,8 +58,8 @@ export function check(model) {
   });
   // 不是场景的，除了站在旁边的小动物、小人，应该连成一个
   const loose = new Set(placed.map((q, i) => (q.p.toy || q.p.pic ? null : find(i))).filter((x) => x !== null));
-  // 大工程：写了 one 的，整个只能有这么多堆
-  if ((isBig ? model.one && loose.size > model.one : !isScene && !model.id.includes('train') && loose.size > 1)) errs.push(`散成 ${loose.size} 堆，没连在一起`);
+  // 写了 one 的，整个可以有这么多堆（比如钢琴和琴凳是两堆）
+  if ((isBig ? model.one && loose.size > model.one : !isScene && !model.id.includes('train') && loose.size > (model.one || 1))) errs.push(`散成 ${loose.size} 堆，没连在一起`);
   if (model.steps.some((s) => s.parts.length > (isBig ? 4 : 2) || new Set(s.parts.map((q) => q[0] + q[1])).size > 2)) errs.push('有一步拿得太多');
   const n = placed.length, [a, b] = { tiny: [2, 4], easy: [5, 10], mid: [9, 18], scene: [18, 40], big: [28, 60] }[model.level];
   if (n < a || n > b) errs.push(`${n} 块，不在 ${a}～${b} 块里`);
@@ -70,10 +71,12 @@ const ids = new Set();
 for (const m of [...MODELS, ...TILE_MODELS]) {
   const { errs, n } = m.tiles ? checkTiles(m) : check(m);
   if (!m.theme || !m.theme.split(' ').every((x) => THEMES.some((t) => t[0] === x && x !== 'all'))) errs.push('没有写主题');
+  if (!ASKS[m.id]) errs.push('asks.js 里没写开头的问题');
   if (ids.has(m.id)) errs.push('id 重复'); ids.add(m.id);
   bad += errs.length;
   console.log(`${errs.length ? '✗' : '✓'} ${m.zh}（${m.level}，${n} ${m.tiles ? '片' : '块'}，${m.steps.length} 步）${errs.map((e) => '\n    ' + e).join('')}`);
 }
+for (const k of Object.keys(ASKS)) if (!ids.has(k)) { bad++; console.log(`✗ asks.js 里的 ${k} 没有这个模型`); }
 // 故意做错的，要查得出来
 const T = (steps) => check({ id: 't', level: 'tiny', steps: steps.map((parts) => ({ parts })) }).errs.join('；');
 const tests = [
