@@ -41,5 +41,5 @@ export async function keepAll() {
   for (const q of await box.keys()) { // 没用的、重录过的（大小变了）删掉，重录过的下面再存新的
     const n = +(await box.match(q))?.headers.get('content-length'); if (!(q.url in size) || (n && n !== size[q.url])) await box.delete(q);
   }
-  await keep(Object.keys(size));
+  for (let i = 0; i < 3; i++) { await keep(Object.keys(size)); if ((await box.keys()).length >= Object.keys(size).length) return; await new Promise((ok) => setTimeout(ok, 5000)); } // 有几句没拿到就再试
 }
